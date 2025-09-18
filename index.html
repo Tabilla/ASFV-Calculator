@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ASF — Compound Exponential–Logistic Model (M'lang)</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0f1724; /* deep background for nicer contrast */
+    --panel:#0b1220;
+    --card:rgba(255,255,255,0.03);
+    --glass:rgba(255,255,255,0.03);
+    --accent1:#5eead4;
+    --accent2:#60a5fa;
+    --accent-strong:linear-gradient(90deg,var(--accent2),#7c3aed);
+    --muted:#9aa7bf;
+    --text:#e6eef8;
+    --danger:#ff7b7b;
+    --radius:14px;
+    --shadow: 0 10px 30px rgba(2,6,23,0.6);
+    --soft-shadow: 0 6px 18px rgba(2,6,23,0.5);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;}
+  body{font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Arial; margin:0; padding:22px; background:radial-gradient(1200px 600px at 10% 10%, rgba(96,165,250,0.06), transparent), radial-gradient(900px 400px at 90% 90%, rgba(124,58,237,0.04), transparent), var(--bg); color:var(--text); -webkit-font-smoothing:antialiased;}
+
+  .container{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:360px 1fr;gap:20px;align-items:start}
+  header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:6px}
+  h1{margin:0;font-size:20px;font-weight:800;letter-spacing:-0.2px}
+  .subtitle{color:var(--muted);font-size:13px;margin-top:6px;max-width:760px}
+
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:var(--radius);padding:16px;box-shadow:var(--soft-shadow);border:1px solid rgba(255,255,255,0.03)}
+  aside.card{backdrop-filter: blur(6px);}
+  label{display:block;font-size:13px;color:var(--muted);margin-top:10px}
+  input[type="number"], textarea, select{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);margin-top:6px;font-size:14px;background:transparent;color:var(--text);outline:none}
+  textarea{min-height:110px}
+  .row{display:flex;gap:10px}
+  .col{flex:1}
+  button{background:var(--accent2);background-image:var(--accent-strong);color:#fff;border:none;padding:10px 14px;border-radius:10px;cursor:pointer;font-weight:700;box-shadow:0 6px 16px rgba(92,63,164,0.18);transition:transform .16s ease, box-shadow .16s ease}
+  button:hover{transform:translateY(-4px);box-shadow:0 12px 30px rgba(92,63,164,0.22)}
+  button.ghost{background:transparent;color:var(--accent2);border:1px solid rgba(255,255,255,0.04);box-shadow:none;padding:8px 12px}
+  .muted{color:var(--muted);font-size:13px}
+  .small{font-size:13px;padding:8px 10px;border-radius:10px}
+  .pill{display:inline-block;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,0.03);color:var(--text);font-weight:700;margin-right:6px;font-size:12px}
+
+  /* Chart area */
+  .chart-wrap{display:flex;gap:12px;align-items:flex-start}
+  canvas{width:100%;height:360px;border-radius:12px;box-shadow:var(--soft-shadow);display:block}
+
+  table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px;background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);border-radius:8px;overflow:hidden}
+  thead th{background:linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));font-weight:700;color:var(--text);padding:12px;text-align:left}
+  th,td{padding:10px;border-bottom:1px dashed rgba(255,255,255,0.02);text-align:left}
+  tbody tr:hover{background:linear-gradient(90deg, rgba(96,165,250,0.03), rgba(124,58,237,0.02))}
+
+  .flex-between{display:flex;justify-content:space-between;align-items:center}
+  .notice{background:linear-gradient(180deg, rgba(255,220,140,0.06), rgba(255,220,140,0.02));border-left:4px solid rgba(255,215,115,0.12);padding:10px;border-radius:8px;margin-top:8px;color:#ffd580}
+  .error{background:linear-gradient(180deg, rgba(255,140,140,0.03), rgba(255,140,140,0.01));border-left:4px solid rgba(255,100,100,0.08);padding:10px;border-radius:8px;margin-top:8px;color:#ffb4b4}
+
+  .policy {margin-top:12px;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.02);background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00))}
+  .policy h4{margin:0 0 8px 0;color:var(--text)}
+  .policy ul{margin:6px 0 0 18px;color:var(--muted)}
+  .policy .severity{font-weight:800;margin-bottom:6px;color:var(--accent1)}
+
+  /* header extras */
+  .header-right{display:flex;align-items:center;gap:12px}
+  .logo{display:inline-flex;align-items:center;gap:10px}
+  .logo .mark{width:42px;height:42px;border-radius:10px;background:linear-gradient(135deg,#60a5fa,#7c3aed);display:inline-flex;align-items:center;justify-content:center;font-weight:800;color:white}
+
+  /* responsive */
+  @media (max-width:1000px){
+    .container{grid-template-columns:1fr;padding:16px}
+    header{flex-direction:column;align-items:flex-start}
+    .row{flex-direction:column}
+    canvas{height:260px}
+  }
+  @media (max-width:420px){
+    body{padding:12px}
+    button{padding:12px 14px}
+    input,textarea{font-size:15px;padding:12px}
+    canvas{height:220px}
+  }
+
+  /* subtle entrance */
+  .card{transform:translateY(6px);opacity:0;animation:fadeUp .48s ease forwards}
+  .card:nth-child(1){animation-delay:.05s}
+  header.card{animation-delay:0s}
+  @keyframes fadeUp{to{transform:none;opacity:1}}
+
+  /* tiny helper */
+  .muted small{color:var(--muted)}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <div class="logo"><div class="mark">ASF</div><div style="line-height:1"><div style="font-weight:800">ASF Model</div><div style="font-size:12px;color:var(--muted)">Compound Exponential–Logistic (M'lang)</div></div></div>
+      </div>
+      <h1>ASF — Compound Exponential–Logistic Model (M'lang)</h1>
+      <div class="subtitle">Compute <code>r</code> and <code>I(x)</code>, paste monthly cumulative actuals, compare predictions vs actuals. Mobile-first, responsive and touch-friendly controls.</div>
+    </div>
+
+    <div class="header-right muted">
+      <div>Defaults: <span class="pill">K=3290</span><span class="pill">I₀=1455</span></div>
+    </div>
+  </header>
+
+  <!-- LEFT: controls -->
+  <aside class="card" aria-label="Controls and inputs">
+    <h3 style="margin:0 0 8px 0">Model inputs</h3>
+
+    <label>Carrying capacity K (total infected + culled)</label>
+    <input id="K" type="number" value="3290" min="1">
+
+    <label>Initial infected I₀</label>
+    <input id="I0" type="number" value="1455" min="1">
+
+    <div class="row">
+      <div class="col">
+        <label>Mobility Mw (0–1 or 0–100)</label>
+        <input id="Mw" type="number" value="1" step="0.01" min="0">
+      </div>
+      <div class="col">
+        <label>Seasonality Sw (0–1 or 0–100)</label>
+        <input id="Sw" type="number" value="1" step="0.01" min="0">
+      </div>
+    </div>
+
+    <label>Health capacity Hw (0–1 or 0–100)</label>
+    <input id="Hw" type="number" value="90" step="0.01" min="0">
+
+    <label>Months to simulate (horizon)</label>
+    <input id="months" type="number" value="9" min="1">
+
+    <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+      <button id="btnComputeR">Compute r</button>
+      <button id="btnReset" class="ghost">Reset</button>
+      <button id="btnPredict" class="small ghost" style="margin-left:auto">Predict I(x)</button>
+    </div>
+
+    <div style="margin-top:12px">
+      <div class="muted">Computed r</div>
+      <div id="rDisplay" style="font-weight:800;font-size:18px;margin-top:6px">-</div>
+    </div>
+
+    <label style="margin-top:10px">Or enter custom r (months⁻¹)</label>
+    <input id="rCustom" type="number" step="0.0001" min="0" placeholder="e.g. 0.273166">
+
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button id="btnUseCustom">Use custom r & predict I(x)</button>
+    </div>
+
+    <div style="margin-top:14px">
+      <h3 style="margin:0 0 6px 0">Actual cumulative cases (paste CSV)</h3>
+      <div class="muted" style="margin-bottom:6px">Paste lines like: <code>2021-11,1455</code> or numbers per line (cumulative).</div>
+      <textarea id="actualInput" rows="6" placeholder="month,cumulative (one per line)"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+        <button id="btnLoadActual" class="small">Load Actuals</button>
+        <button id="btnClearActual" class="small ghost">Clear Actuals</button>
+        <button id="btnExportCSV" class="small" style="margin-left:auto">Export table CSV</button>
+      </div>
+      <div id="actualMsg" style="margin-top:8px"></div>
+    </div>
+
+    <div style="margin-top:12px" class="notice">
+      <strong>Notes:</strong> r formula: <code>r=(0.6 + Mw + Sw) * (1 - Hw)</code> — accepts Mw/Sw/Hw either 0–1 or 0–100 (app normalizes). Logistic: <code>I(x)=K / (1 + ((K−I₀)/I₀)·e^(−r·x))</code>.
+    </div>
+
+    <div class="policy" id="policyPanel" aria-live="polite">
+      <h4>Policy actions (based on current r)</h4>
+      <div id="policyContent">Compute r to see recommended scaled actions.</div>
+    </div>
+
+  </aside>
+
+  <!-- RIGHT: chart and table -->
+  <main class="card" aria-label="Results">
+    <div class="flex-between">
+      <h3 style="margin:0">Predicted I(x) & Actuals</h3>
+      <div class="muted">Legend: <strong style="color:var(--accent2)">Predicted</strong> • <strong style="color:var(--danger)">Actual</strong></div>
+    </div>
+
+    <div style="margin-top:12px" class="chart-wrap">
+      <canvas id="chart" width="800" height="360" role="img" aria-label="I x chart"></canvas>
+    </div>
+
+    <div style="display:flex;gap:12px;margin-top:12px;align-items:center">
+      <div class="muted">Horizon: <strong id="horizonLabel">0..9</strong></div>
+      <div style="margin-left:auto" class="muted">Y-axis ticks auto-scaled; markers hide when many points.</div>
+    </div>
+
+    <div id="tableArea" style="margin-top:14px;display:block;overflow:auto">
+      <table>
+        <thead><tr><th>t (months)</th><th>Predicted I(x)</th><th>Actual cumulative</th><th>% diff</th><th>Accuracy%</th></tr></thead>
+        <tbody id="tableBody"></tbody>
+        <tfoot>
+          <tr>
+            <td style="font-weight:700">Summary</td>
+            <td id="avgPred"></td>
+            <td id="maxActual"></td>
+            <td id="avgPct" style="font-weight:700"></td>
+            <td id="avgAcc" style="font-weight:700"></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <div id="errorArea" style="margin-top:10px"></div>
+
+  </main>
+
+</div>
+
+<script>
+/* ---------- helpers ---------- */
+const el = id => document.getElementById(id);
+function toNum(v){ const n = parseFloat(v); return Number.isFinite(n) ? n : NaN; }
+function norm01(v){ if (isNaN(v)) return NaN; if (v > 1) return v/100; return v; }
+function niceStep(maxVal, ticks=5){ if (maxVal<=0) return 1; const raw = maxVal / ticks; const magnitude = Math.pow(10, Math.floor(Math.log10(raw))); const residual = raw / magnitude; let nice; if (residual < 1.5) nice = 1; else if (residual < 3) nice = 2; else if (residual < 7) nice = 5; else nice = 10; return nice * magnitude; }
+
+/* ---------- DOM ---------- */
+const Kinput = el('K'), I0input = el('I0'), MwIn = el('Mw'), SwIn = el('Sw'), HwIn = el('Hw');
+const monthsIn = el('months'), rDisplay = el('rDisplay'), rCustom = el('rCustom');
+const btnComputeR = el('btnComputeR'), btnReset = el('btnReset'), btnUseCustom = el('btnUseCustom');
+const btnPredict = el('btnPredict'), btnLoadActual = el('btnLoadActual'), btnClearActual = el('btnClearActual');
+const actualInput = el('actualInput'), actualMsg = el('actualMsg'), btnExportCSV = el('btnExportCSV');
+const chart = el('chart'), ctx = chart.getContext('2d');
+const tableBody = el('tableBody'), avgPredCell = el('avgPred'), maxActualCell = el('maxActual'), avgPctCell = el('avgPct'), avgAccCell = el('avgAcc');
+const horizonLabel = el('horizonLabel'), errorArea = el('errorArea'), policyPanel = el('policyPanel'), policyContent = el('policyContent');
+
+/* state */
+let actuals = []; // actual cumulative values per t index
+let lastSeries = []; // predicted series array {t,val}
+let lastUsedR = null;
+
+/* ---------- responsive canvas sizing ---------- */
+function setCanvasSize(){
+  const dpr = Math.max(1, window.devicePixelRatio || 1);
+  const clientW = chart.clientWidth;
+  // keep aspect ratio ~ 2.2:1 (width:height)
+  const clientH = Math.max(200, Math.round(clientW / 2.2));
+  chart.width = Math.round(clientW * dpr);
+  chart.height = Math.round(clientH * dpr);
+  chart.style.height = clientH + 'px';
+  ctx.setTransform(dpr,0,0,dpr,0,0); // make drawing coordinates in CSS pixels
+}
+window.addEventListener('resize', ()=>{ setCanvasSize(); if (lastSeries && lastSeries.length) drawChart(lastSeries, actuals); });
+
+/* ---------- parse actuals CSV textarea ---------- */
+btnLoadActual.addEventListener('click', ()=> {
+  const text = actualInput.value.trim();
+  actualMsg.innerHTML = '';
+  actuals = [];
+  if (!text){ actualMsg.innerHTML = '<div class="error">No actuals pasted.</div>'; return; }
+  const lines = text.split(/\r?\n/).map(s=>s.trim()).filter(s=>s);
+  const parsed = [];
+  for (let i=0;i<lines.length;i++){
+    const parts = lines[i].split(',');
+    let val;
+    if (parts.length === 1){ val = toNum(parts[0]); if (isNaN(val)){ actualMsg.innerHTML = `<div class="error">Line ${i+1} not numeric.</div>`; return; } parsed.push(val);
+    } else { val = toNum(parts[1]); if (isNaN(val)){ actualMsg.innerHTML = `<div class="error">Line ${i+1} has invalid cumulative.</div>`; return; } parsed.push(val); }
+  }
+  // check monotonic non-decreasing
+  for (let i=1;i<parsed.length;i++){
+    if (parsed[i] < parsed[i-1]){ actualMsg.innerHTML = `<div class="error">Actuals must be cumulative (non-decreasing). Error at line ${i+1}.</div>`; return; }
+  }
+  actuals = parsed.slice();
+  actualMsg.innerHTML = `<div class="muted">Loaded ${actuals.length} monthly cumulative points.</div>`;
+  // redraw table/chart if predictions exist
+  if (lastSeries && lastSeries.length) { drawChart(lastSeries, actuals); refreshTable(lastSeries, actuals); }
+});
+
+/* clear */
+btnClearActual.addEventListener('click', ()=> { actualInput.value = ''; actuals = []; actualMsg.innerHTML = ''; refreshTable([], []); clearChart(); });
+
+/* compute r from Mw/Sw/Hw */
+btnComputeR.addEventListener('click', ()=> {
+  const Mw = norm01(toNum(MwIn.value));
+  const Sw = norm01(toNum(SwIn.value));
+  const Hw = norm01(toNum(HwIn.value));
+  if ([Mw,Sw,Hw].some(v => isNaN(v))){ rDisplay.textContent='Enter valid Mw,Sw,Hw'; return; }
+  const r = (0.6 + Mw + Sw) * (1 - Hw);
+  rDisplay.textContent = r.toFixed(6);
+  lastUsedR = r;
+  updatePolicyPanel(r);
+});
+
+/* reset */
+btnReset.addEventListener('click', ()=> {
+  Kinput.value = 3290; I0input.value = 1455; MwIn.value = 1; SwIn.value = 1; HwIn.value = 90; monthsIn.value = 9;
+  rCustom.value=''; rDisplay.textContent='-'; actualInput.value=''; actualMsg.innerHTML=''; actuals=[]; clearChart();
+  refreshTable([], []);
+  policyContent.innerHTML = 'Compute r to see recommended scaled actions.';
+});
+
+/* use custom r button */
+btnUseCustom.addEventListener('click', ()=> {
+  const r = toNum(rCustom.value);
+  if (!Number.isFinite(r) || r < 0){ alert('Enter a valid non-negative r'); return; }
+  rDisplay.textContent = r.toFixed(6);
+  lastUsedR = r;
+  updatePolicyPanel(r);
+  runPrediction(r);
+});
+
+/* predict using computed r */
+btnPredict.addEventListener('click', ()=> {
+  const Mw = norm01(toNum(MwIn.value));
+  const Sw = norm01(toNum(SwIn.value));
+  const Hw = norm01(toNum(HwIn.value));
+  if ([Mw,Sw,Hw].some(v => isNaN(v))){ alert('Enter valid Mw, Sw, Hw'); return; }
+  const r = (0.6 + Mw + Sw) * (1 - Hw);
+  rDisplay.textContent = r.toFixed(6);
+  lastUsedR = r;
+  updatePolicyPanel(r);
+  runPrediction(r);
+});
+
+/* run prediction generate predicted series and update chart/table */
+function runPrediction(r){
+  errorArea.innerHTML = '';
+  const K = toNum(Kinput.value); const I0 = toNum(I0input.value); const months = parseInt(monthsIn.value) || 0;
+  if (![K,I0,months].every(Number.isFinite) || months < 1){ errorArea.innerHTML = '<div class="error">Enter valid K, I₀ and months.</div>'; return; }
+  // build series t=0..months
+  const series = [];
+  for (let t=0;t<=months;t++){
+    const val = K / (1 + ((K - I0)/I0) * Math.exp(-r * t));
+    series.push({t, val});
+  }
+  lastSeries = series;
+  horizonLabel.textContent = `0..${months}`;
+  // warn if actual length mismatch
+  if (actuals.length > 0 && actuals.length !== series.length){ actualMsg.innerHTML = `<div class="notice">Actuals length (${actuals.length}) does not match horizon length (${series.length}). The table will align by index; missing entries treated as empty.</div>`; }
+  // compute percent diffs & accuracies per month
+  const diffs = [];
+  const accs = [];
+  for (let i=0;i<series.length;i++){
+    const pred = Math.round(series[i].val);
+    const act = (i < actuals.length) ? actuals[i] : null;
+    let pctDiff = null, acc = null;
+    if (act === null || act === undefined){ pctDiff = null; acc = null; }
+    else if (act === 0){ if (pred === 0){ pctDiff = 0; acc = 100; } else { pctDiff = 100; acc = 0; } }
+    else { pctDiff = Math.abs(pred - act) / act * 100; acc = Math.max(0, 100 - pctDiff); }
+    diffs.push(pctDiff); accs.push(acc);
+  }
+
+  setCanvasSize();
+  drawChart(series, actuals);
+  refreshTable(series, actuals, diffs, accs);
+}
+
+/* draw chart with y-axis ticks and left legend, auto-scale, hide markers if many points */
+function drawChart(series, actuals){
+  // ctx already scaled by setCanvasSize's setTransform
+  ctx.clearRect(0,0,chart.width,chart.height);
+  const paddingLeft = 78; const paddingRight = 30; const paddingTop = 28; const paddingBottom = 48;
+  const w = chart.width / (window.devicePixelRatio || 1); const h = chart.height / (window.devicePixelRatio || 1);
+  // compute max
+  const predMax = Math.max(...series.map(s=>s.val));
+  const actMax = (actuals && actuals.length) ? Math.max(...actuals.filter(v=>v!=null)) : 0;
+  const maxYRaw = Math.max(predMax, actMax, 10);
+  const step = niceStep(maxYRaw, 5);
+  const maxTick = Math.ceil(maxYRaw / step) * step;
+  const ticks = Math.ceil(maxTick / step) + 1;
+
+  // draw background
+  ctx.fillStyle = 'rgba(255,255,255,0.02)'; ctx.fillRect(0,0,w,h);
+
+  // draw grid & y ticks left
+  ctx.strokeStyle = 'rgba(255,255,255,0.03)'; ctx.lineWidth = 1;
+  ctx.font = '12px Inter, Arial'; ctx.fillStyle = 'rgba(230,238,248,0.9)';
+  for (let i=0;i<ticks;i++){
+    const yVal = i * step;
+    const y = paddingTop + (h - paddingTop - paddingBottom) * (1 - (yVal / maxTick));
+    ctx.beginPath(); ctx.moveTo(paddingLeft - 10, y); ctx.lineTo(w - paddingRight, y); ctx.stroke();
+    // tick label
+    ctx.fillStyle = 'rgba(230,238,248,0.8)'; ctx.fillText((yVal).toLocaleString(), 12, y + 4);
+  }
+
+  // x scale
+  const n = series.length;
+  const stepX = (w - paddingLeft - paddingRight) / Math.max(1, n - 1);
+
+  // draw predicted area + line
+  ctx.beginPath(); ctx.lineWidth = 2.6; ctx.strokeStyle = '#60a5fa';
+  series.forEach((s, i) => {
+    const x = paddingLeft + i * stepX;
+    const y = paddingTop + (h - paddingTop - paddingBottom) * (1 - (s.val / maxTick));
+    if (i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+
+  // gradient fill under curve
+  ctx.lineTo(paddingLeft + (n-1)*stepX, h - paddingBottom);
+  ctx.lineTo(paddingLeft, h - paddingBottom);
+  ctx.closePath();
+  const grad = ctx.createLinearGradient(0,paddingTop,0,h);
+  grad.addColorStop(0, 'rgba(96,165,250,0.18)'); grad.addColorStop(1, 'rgba(96,165,250,0.02)');
+  ctx.fillStyle = grad; ctx.fill();
+
+  // draw predicted markers (hide if many points)
+  const showMarkers = n <= 24;
+  if (showMarkers){ ctx.fillStyle = '#60a5fa'; series.forEach((s,i)=>{ const x = paddingLeft + i*stepX; const y = paddingTop + (h - paddingTop - paddingBottom) * (1 - (s.val / maxTick)); ctx.beginPath(); ctx.arc(x,y,4,0,2*Math.PI); ctx.fill(); }); }
+
+  // draw actuals as red squares
+  if (actuals && actuals.length){ ctx.fillStyle = '#ff7b7b'; actuals.forEach((a,i)=>{ if (a == null) return; const x = paddingLeft + i*stepX; const yVal = Math.min(a, maxTick); const y = paddingTop + (h - paddingTop - paddingBottom) * (1 - (yVal / maxTick)); if (a > maxTick*0.9999){ ctx.beginPath(); ctx.moveTo(x-6, 14); ctx.lineTo(x+6, 14); ctx.lineTo(x, 4); ctx.closePath(); ctx.fill(); } else { ctx.fillRect(x-6, y-6, 12, 12); } }); }
+
+  // x axis labels (t) - avoid clutter by showing every nth label
+  ctx.fillStyle = 'rgba(230,238,248,0.9)'; ctx.font = '12px Inter, Arial';
+  const showEvery = Math.ceil(n / 10);
+  series.forEach((s,i)=>{ if (i % showEvery !== 0 && i !== n-1) return; const x = paddingLeft + i*stepX; ctx.fillText('t='+s.t, x-14, h - 14); });
+
+  // left legend box (drawn near left axis)
+  const legendX = paddingLeft - 94;
+  ctx.fillStyle = 'rgba(255,255,255,0.02)'; ctx.fillRect(legendX, 8, 86, 64);
+  ctx.strokeStyle = 'rgba(255,255,255,0.03)'; ctx.strokeRect(legendX, 8, 86, 64);
+  ctx.fillStyle = '#60a5fa'; ctx.fillRect(legendX + 10, 20, 12, 8); ctx.fillStyle = 'rgba(230,238,248,0.95)'; ctx.fillText(' Predicted', legendX + 28, 26);
+  ctx.fillStyle = '#ff7b7b'; ctx.fillRect(legendX + 10, 40, 12, 8); ctx.fillStyle = 'rgba(230,238,248,0.95)'; ctx.fillText(' Actual', legendX + 28, 46);
+
+  // title
+  ctx.fillStyle = 'rgba(230,238,248,0.95)'; ctx.font = '14px Inter, Arial'; ctx.fillText('Predicted vs Actual cumulative I(x)', paddingLeft, 18);
+}
+
+/* refresh table with series and diffs; summary shows avg predicted, highest actual, avg pct diff, avg accuracy */
+function refreshTable(series, actuals, diffs, accs){
+  tableBody.innerHTML = '';
+  if (!series || series.length === 0){ avgPredCell.textContent=''; maxActualCell.textContent=''; avgPctCell.textContent=''; avgAccCell.textContent=''; return; }
+
+  let sumPred = 0;
+  let sumPct = 0, countPct = 0;
+  let sumAcc = 0;
+
+  // compute highest actual (not average)
+  let maxActual = null;
+  if (actuals && actuals.length>0){ maxActual = Math.max(...actuals.filter(v=>v!=null)); }
+
+  for (let i=0;i<series.length;i++){
+    const pred = Math.round(series[i].val);
+    const act = (actuals && i < actuals.length) ? actuals[i] : null;
+    let pct = '', acc = '';
+    if (act == null){ pct = ''; acc = ''; }
+    else if (act === 0){ if (pred === 0){ pct = 0; acc = 100; } else { pct = 100; acc = 0; } sumPct += pct; sumAcc += acc; countPct++; }
+    else { pct = Math.abs(pred - act) / act * 100; acc = Math.max(0, 100 - pct); sumPct += pct; sumAcc += acc; countPct++; }
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${series[i].t}</td><td>${pred.toLocaleString()}</td><td>${act==null?'':act.toLocaleString()}</td><td>${pct===''?'':(Number(pct).toFixed(2)+'%')}</td><td>${acc===''?'':(Number(acc).toFixed(2)+'%')}</td>`;
+    tableBody.appendChild(tr);
+    sumPred += pred;
+  }
+
+  avgPredCell.textContent = Math.round(sumPred / series.length).toLocaleString();
+  maxActualCell.textContent = maxActual == null ? '' : maxActual.toLocaleString();
+  const avgPct = countPct ? (sumPct / countPct) : '';
+  const avgAcc = countPct ? (sumAcc / countPct) : '';
+  avgPctCell.textContent = (avgPct === '') ? '' : (avgPct.toFixed(2)+'%');
+  avgAccCell.textContent = (avgAcc === '') ? '' : (avgAcc.toFixed(2)+'%');
+}
+
+/* export CSV of table */
+btnExportCSV.addEventListener('click', ()=>{
+  if (!lastSeries || lastSeries.length === 0){ alert('No predictions to export'); return; }
+  let csv = 't,predicted_Ix,actual_cumulative,percent_diff,accuracy\n';
+  for (let i=0;i<lastSeries.length;i++){
+    const pred = Math.round(lastSeries[i].val);
+    const act = (actuals && i<actuals.length) ? actuals[i] : '';
+    let pct='', acc='';
+    if (act === '' || act == null){ pct=''; acc=''; }
+    else if (act === 0){ if (pred===0){pct=0;acc=100}else{pct=100;acc=0} }
+    else { pct = (Math.abs(pred-act)/act*100).toFixed(2); acc = (Math.max(0,100 - Math.abs(pred-act)/act*100)).toFixed(2); }
+    csv += `${i},${pred},${act},${pct},${acc}\n`;
+  }
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'asf_predictions_vs_actuals.csv'; link.click();
+});
+
+/* clear chart */
+function clearChart(){ ctx.clearRect(0,0,chart.width,chart.height); }
+
+/* ---------- Policy actions panel (scaled) ---------- */
+function updatePolicyPanel(r){
+  if (!Number.isFinite(r)) { policyContent.innerHTML = 'Compute r to see recommended scaled actions.'; return; }
+  lastUsedR = r;
+  let severity = '', actions=[];
+  if (r >= 0.8){ severity = 'Critical / Explosive growth (r ≥ 0.8)'; actions = ['Immediate national emergency support & incident command activation','Implement blanket movement ban for pigs/vehicles & checkpoints enforcement','Mobilize mass depopulation plan + fair compensation mechanism','Deploy surge lab capacity + mobile testing teams (24–48h turnaround)','Suspend live markets & public pig gatherings; emergency communications']; }
+  else if (r >= 0.4){ severity = 'High growth (0.4 ≤ r < 0.8)'; actions = ['Implement strict movement restrictions and targeted bans on high-risk routes','Rapid detection & targeted culling of infected farms with biosecurity','Increase checkpoints and risk-based surveillance in markets','Surge testing capacity and shorten lab turnaround times','Increase community engagement and farmer compensation planning']; }
+  else if (r >= 0.2){ severity = 'Moderate growth (0.2 ≤ r < 0.4)'; actions = ['Strengthen surveillance & reporting; enforce movement permits','Prepare and scale culling/logistics teams to reduce delays','Targeted market controls and tracing of recent movements','Run scenario simulations for resource needs (tests, PPE, personnel)']; }
+  else if (r >= 0.05){ severity = 'Low growth (0.05 ≤ r < 0.2)'; actions = ['Maintain active surveillance, rapid case finding, and lab support','Keep movement controls and farmer reporting incentives','Pre-position culling teams and resources in case r increases']; }
+  else { severity = 'Controlled (r < 0.05)'; actions = ['Maintain surveillance & biosecurity, monitor for reintroduction','Keep reporting and lab capacity ready; routine checks at markets','Focus on prevention measures and farmer awareness']; }
+
+  let html = `<div class="severity">${severity}</div><ul>`;
+  actions.forEach(a => html += `<li>${a}</li>`);
+  html += `</ul><div class="muted" style="margin-top:8px">Note: these are scaled recommendations. Combine with local operational judgment.</div>`;
+  policyContent.innerHTML = html;
+}
+
+/* init */
+(function init(){ setCanvasSize(); rDisplay.textContent = '-'; refreshTable([],[]); clearChart(); policyContent.innerHTML = 'Compute r to see recommended scaled actions.'; })();
+
+</script>
+</body>
+</html>
